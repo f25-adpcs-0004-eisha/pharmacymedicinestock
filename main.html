@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pharmacy Store - Home Page</title>
+  <!-- Local Bootstrap CSS -->
+  <link rel="stylesheet" href="css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+
+    <!-- Hero Banner Picture -->
+    <div class="card border-0 shadow-sm overflow-hidden mb-4">
+      <div class="position-relative" style="height: 220px;">
+        <img src="images/pharmacy.jpg" alt="Pharmacy Banner" class="w-100 h-100 object-fit-cover" />
+        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center p-4 bg-success bg-opacity-75">
+          <div class="text-white">
+            <h2 class="fw-bold mb-1">Pharmacy Medicine Stock</h2>
+            <p class="mb-0">Live inventory synced with Admin Table</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h3 class="fw-bold text-success mb-1">Available Medicines</h3>
+        <p class="text-muted mb-0">Live stock updates automatically</p>
+      </div>
+      <div class="d-flex gap-2">
+        <input type="text" id="searchInput" class="form-control" placeholder="Search medicine..." style="max-width: 220px;" />
+        <a href="index.html" class="btn btn-success fw-semibold text-nowrap">Manage Table</a>
+      </div>
+    </div>
+
+    <!-- Category Filter Buttons -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <button class="btn btn-sm btn-success filter-btn active" data-cat="All">All</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Tablet">Tablet</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Syrup">Syrup</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Capsule">Capsule</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Injection">Injection</button>
+      <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Drops">Drops</button>
+    </div>
+
+    <!-- Medicine Cards Grid -->
+    <div class="row g-4" id="medicineGrid"></div>
+  </div>
+
+  <!-- Local JS Files -->
+  <script src="js/jquery.min.js"></script>
+  <script src="js/bootstrap.bundle.min.js"></script>
+  <script>
+    $(document).ready(function () {
+      const STORAGE_KEY = "pharmacyMedicines";
+      const DEFAULT_MEDICINES = [
+        { id: 1, name: "Panadol 500mg", category: "Tablet", price: 45.0, stock: 120 },
+        { id: 2, name: "Augmentin 625mg", category: "Tablet", price: 380.0, stock: 40 },
+        { id: 3, name: "Brufen Syrup", category: "Syrup", price: 165.0, stock: 35 },
+        { id: 4, name: "Risek 20mg", category: "Capsule", price: 240.0, stock: 60 },
+        { id: 5, name: "Ceftriaxone 1g", category: "Injection", price: 310.0, stock: 25 },
+        { id: 6, name: "Tobrex Eye Drops", category: "Drops", price: 290.0, stock: 18 }
+      ];
+
+      function getMedicines() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_MEDICINES));
+          return [...DEFAULT_MEDICINES];
+        }
+        return JSON.parse(saved);
+      }
+
+      let activeCategory = "All";
+
+      const badgeClass = (cat) => {
+        const map = {
+          Tablet: "bg-primary",
+          Syrup: "bg-danger",
+          Capsule: "bg-success",
+          Injection: "bg-warning text-dark",
+          Drops: "bg-info text-dark"
+        };
+        return map[cat] || "bg-secondary";
+      };
+
+      function renderCards() {
+        const q = $("#searchInput").val().toLowerCase().trim();
+        const filtered = getMedicines().filter((item) => {
+          const matchCat = activeCategory === "All" || item.category === activeCategory;
+          const matchText = item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+          return matchCat && matchText;
+        });
+
+        const grid = $("#medicineGrid");
+        if (!filtered.length) {
+          grid.html('<div class="col-12 text-center text-muted py-5">No medicines found.</div>');
+          return;
+        }
+
+        const html = filtered.map((m) => `
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="badge rounded-pill px-3 py-2 ${badgeClass(m.category)}">${m.category}</span>
+                  <small class="text-muted">#${m.id}</small>
+                </div>
+                <h5 class="fw-bold mb-2">${m.name}</h5>
+                <div class="mt-auto pt-3 d-flex justify-content-between align-items-center border-top">
+                  <span class="fw-bold fs-5 text-success">Rs. ${Number(m.price).toFixed(2)}</span>
+                  <span class="small ${m.stock > 0 ? 'text-success' : 'text-danger'} fw-semibold">
+                    ${m.stock > 0 ? 'Stock: ' + m.stock : 'Out of Stock'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+        grid.html(html);
+      }
+
+      renderCards();
+
+      $("#searchInput").on("input", renderCards);
+
+      $(".filter-btn").on("click", function () {
+        $(".filter-btn").removeClass("btn-success active").addClass("btn-outline-success");
+        $(this).removeClass("btn-outline-success").addClass("btn-success active");
+        activeCategory = $(this).data("cat");
+        renderCards();
+      });
+    });
+  </script>
+</body>
+</html>
